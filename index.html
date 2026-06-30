@@ -63,6 +63,37 @@
 
     const statusText = document.getElementById("status-text");
 
+    function browserFallback(isUserAction) {
+      try {
+        const opened = window.open(targetUrl, "_blank", "noopener");
+        if (opened) {
+          return true;
+        }
+      } catch (popupError) {
+        // Continue with same-tab fallback.
+      }
+
+      try {
+        window.top.location.href = targetUrl;
+        return true;
+      } catch (topNavigationError) {
+        // Continue with click-only fallback.
+      }
+
+      if (isUserAction) {
+        const fallbackLink = document.createElement("a");
+        fallbackLink.href = targetUrl;
+        fallbackLink.target = "_blank";
+        fallbackLink.rel = "noopener";
+        document.body.appendChild(fallbackLink);
+        fallbackLink.click();
+        fallbackLink.remove();
+        return true;
+      }
+
+      return false;
+    }
+
     async function openSite(isUserAction) {
       if (window.vkBridge) {
         try {
@@ -84,9 +115,7 @@
         }
       }
 
-      if (isUserAction) {
-        window.open(targetUrl, "_blank", "noopener");
-      } else {
+      if (!browserFallback(isUserAction)) {
         statusText.textContent = "Если сайт не открылся автоматически, нажмите кнопку.";
       }
     }
